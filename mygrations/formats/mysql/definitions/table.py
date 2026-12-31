@@ -195,15 +195,10 @@ class Table(BaseTable):
             operations.append(RowDelete(self.name, row_id))
 
         for row_id in updated_ids:
-            # try to be smart and not update if we don't have to
-            (inserted_cols, deleted_cols, updated_cols) = self._differences(self.rows[row_id], from_table.rows[row_id])
-            differences = False
-            for col in updated_cols:
-                if not self._loose_equal(self.rows[row_id][col], from_table.rows[row_id][col]):
-                    differences = True
-                    break
-
-            if differences:
-                operations.append(RowUpdate(self.name, self.rows[row_id]))
+            current = from_table.rows[row_id]
+            target = self.rows[row_id]
+            # Compare only the columns specified by the target INSERT, including newly added ones.
+            if any(col not in current or not self._loose_equal(value, current[col]) for col, value in target.items()):
+                operations.append(RowUpdate(self.name, target))
 
         return operations
